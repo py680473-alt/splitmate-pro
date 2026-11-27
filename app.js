@@ -481,4 +481,11 @@ function render() {
       }).join('')
     : '<div class="empty">No expenses yet.</div>';
 
-  $('histList').innerHTML
+  $('histList').innerHTML = g.expenses.length
+    ? g.expenses.map(e => `
+        <div class="item">
+          <div><b>${e.title}</b> <span class="badge">${e.cat}</span><div style="font-size:0.78rem;color:#64748b;">Paid by ${e.payer} • ${e.date || 'Saved'}</div></div>
+          <div style="display:flex;align-items:center;gap:8px;"><b>₹${e.amount}</b><button class="btn btn-del" onclick="delExpense(${e.id})">×</button></div>
+        </div>`).join('')
+    : '<div class="empty">No records in database.</div>';
+}
