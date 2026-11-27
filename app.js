@@ -260,6 +260,8 @@ function exportReport() {
 
 function render() {
   const g = activeGroup();
+  if ($('billTextIn')) $('billTextIn').placeholder = `Paste e.g. "Paid 2500 for ${g.name}"`;
+if ($('titleIn')) $('titleIn').placeholder = `e.g. Hotel, Food, Cab (${g.name})`;
 
   $('groupBar').innerHTML = db.groups.map(grp =>
     `<button class="pill ${grp.id === g.id ? 'active' : ''}" onclick="db.active='${grp.id}';saveDB()">${grp.name}</button>`
