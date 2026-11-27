@@ -606,4 +606,43 @@ function render() {
           <div style="display:flex;align-items:center;gap:8px;"><b>₹${e.amount}</b><button class="btn btn-del" onclick="delExpense(${e.id})">×</button></div>
         </div>`).join('')
     : '<div class="empty">No records in database.</div>';
+    renderMonthlyChart(g);
+}
+function renderMonthlyChart(g) {
+  const box = document.getElementById('monthlyChartBars');
+  const badge = document.getElementById('chartTotalBadge');
+  if (!box) return;
+
+  const currentMonth = new Date().toLocaleDateString('en-IN', { month: 'short', year: 'numeric' });
+  const monthlyTotals = {};
+  let grandTotal = 0;
+
+  g.expenses.forEach(e => {
+    grandTotal += e.amount;
+    const d = (e.date || '').trim();
+    const monthKey = (!d || /^(today|yesterday|\d+d ago)$/i.test(d))
+      ? currentMonth
+      : (d.split(' ').slice(-1)[0] + ' ' + new Date().getFullYear());
+    monthlyTotals[monthKey] = (monthlyTotals[monthKey] || 0) + e.amount;
+  });
+
+  if (badge) badge.textContent = `Total: ₹${Math.round(grandTotal)}`;
+
+  const entries = Object.entries(monthlyTotals);
+  if (!entries.length) {
+    box.innerHTML = `<div style="color:#64748b; font-size:13px; margin:auto;">No expenses added yet</div>`;
+    return;
+  }
+
+  const maxAmt = Math.max(...entries.map(([, amt]) => amt), 1);
+  box.innerHTML = entries.map(([month, amt]) => {
+    const heightPct = Math.max(Math.round((amt / maxAmt) * 100), 15);
+    return `
+      <div style="flex:1; min-width:72px; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%;">
+        <span style="font-size:12px; font-weight:700; color:#0f172a; margin-bottom:5px;">₹${Math.round(amt)}</span>
+        <div style="width:42px; height:${heightPct}%; background:linear-gradient(180deg, #3b82f6, #1d4ed8); border-radius:8px 8px 0 0; transition:height 0.3s ease;"></div>
+        <span style="font-size:11px; font-weight:600; color:#475569; margin-top:6px; white-space:nowrap;">${month}</span>
+      </div>
+    `;
+  }).join('');
 }
