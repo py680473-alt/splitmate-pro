@@ -474,11 +474,48 @@ function closeUPI() {
 
 function exportReport() {
   const g = activeGroup();
-  let txt = `SPLITMATE PRO REPORT — ${g.name}\n====================================\n`;
-  g.expenses.forEach(e => { txt += `• ${e.title} (${e.cat}): ₹${e.amount} | Paid by ${e.payer} [${e.date || ''}]\n`; });
+  const currentMonth = new Date().toLocaleDateString('en-IN', { month: 'short', year: 'numeric' });
+  const monthlyTotals = {};
+  const memberPaid = Object.fromEntries(g.members.map(m => [m, 0]));
+  let grandTotal = 0;
+
+  g.expenses.forEach(e => {
+    grandTotal += e.amount;
+    if (memberPaid[e.payer] !== undefined) memberPaid[e.payer] += e.amount;
+    const d = (e.date || '').trim();
+    const monthKey = (!d || /^(today|yesterday|\d+d ago)$/i.test(d))
+      ? currentMonth
+      : (d.split(' ').slice(-1)[0] + ' ' + new Date().getFullYear());
+    monthlyTotals[monthKey] = (monthlyTotals[monthKey] || 0) + e.amount;
+  });
+
+  let txt = `📊 SPLITMATE PRO — MONTHLY EXPENSE REPORT\n`;
+  txt += `Group: ${g.name} | Generated: ${new Date().toLocaleDateString('en-IN')}\n`;
+  txt += `==================================================\n\n`;
+
+  txt += `1. MONTH-WISE TOTAL SPENDING\n`;
+  Object.entries(monthlyTotals).forEach(([m, amt]) => {
+    txt += `   • ${m}: ₹${Math.round(amt)}\n`;
+  });
+  txt += `   ----------------------------------------------\n`;
+  txt += `   GRAND TOTAL: ₹${Math.round(grandTotal)} (Per Member Avg: ₹${g.members.length ? Math.round(grandTotal / g.members.length) : 0})\n\n`;
+
+  txt += `2. MEMBER-WISE PAID & NET STATUS\n`;
+  const bal = getMemberBalances(g);
+  g.members.forEach(m => {
+    const net = Math.round(bal[m] || 0);
+    const status = net > 0 ? `Gets ₹${net}` : net < 0 ? `Owes ₹${Math.abs(net)}` : 'Settled (₹0)';
+    txt += `   • ${m}: Paid ₹${Math.round(memberPaid[m] || 0)} | ${status}\n`;
+  });
+
+  txt += `\n3. ITEMIZED EXPENSE HISTORY (${g.expenses.length} Entries)\n`;
+  g.expenses.forEach((e, i) => {
+    txt += `   ${i + 1}. ${e.title} [${e.cat}] — ₹${e.amount} (Paid by ${e.payer}, ${e.date || currentMonth})\n`;
+  });
+
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain' }));
-  a.download = `${g.name.replace(/[^a-z0-9]/gi, '_')}_Report.txt`;
+  a.download = `${g.name.replace(/[^a-z0-9]/gi, '_')}_Monthly_Report.txt`;
   a.click();
 }
 
