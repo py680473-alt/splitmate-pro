@@ -141,11 +141,63 @@ function removeMember(name) {
   g.members = g.members.filter(m => m !== name);
   saveDB();
 }
-
 function autoFillBill() {
   const raw = $('billTextIn').value.trim();
-  if (!raw) return alert('Paste a bill text first, e.g., "Paid 450 for Mess Lunch"');
+  if (!raw) return alert('Paste expenses, e.g., "Hotel 4000, Goa Tour 2500, Khana 1800, Kapde 1200"');
 
+  // Agar comma ya new line se multiple items likhe hain to sabko ek saath add aur split karo
+  const parts = raw.split(/[\n,]+/).map(s => s.trim()).filter(Boolean);
+
+  if (parts.length > 1) {
+    const g = activeGroup();
+    if (g.members.length < 2) return alert('Ensure at least 2 members.');
+    const payer = $('payerIn').value || g.members[0];
+    const share = +(1 / g.members.length);
+    let addedCount = 0;
+
+    parts.forEach((part, idx) => {
+      const numMatch = part.match(/(\d+(\.\d+)?)/);
+      if (!numMatch) return;
+      const amount = parseFloat(numMatch[1]);
+      if (!(amount > 0)) return;
+
+      let title = part
+        .replace(/paid|rs\.?|inr|₹|\d+(\.\d+)?|for|to/gi, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+      title = title ? title.charAt(0).toUpperCase() + title.slice(1) : 'Expense';
+
+      // Auto-category detection
+      let cat = $('catIn').value;
+      const lower = title.toLowerCase();
+      if (/hotel|room|stay|resort|rent/.test(lower)) cat = 'Stay & Rent';
+      else if (/tour|cab|travel|bus|train|flight|auto|petrol|bike/.test(lower)) cat = 'Travel';
+      else if (/food|khana|lunch|dinner|breakfast|tea|chai|mess|cafe/.test(lower)) cat = 'Food & Mess';
+      else if (/kapde|shop|shopping|market|clothes|mall/.test(lower)) cat = 'Shopping';
+
+      const splits = {};
+      const perPerson = +(amount / g.members.length).toFixed(2);
+      g.members.forEach(m => splits[m] = perPerson);
+
+      g.expenses.unshift({
+        id: Date.now() + idx,
+        title,
+        amount,
+        cat,
+        payer,
+        splits
+      });
+      addedCount++;
+    });
+
+    if (addedCount > 0) {
+      $('billTextIn').value = '';
+      saveDB();
+      return;
+    }
+  }
+
+  // Single item ke liye purana auto-fill
   const numMatch = raw.match(/(\d+(\.\d+)?)/);
   if (numMatch) $('amountIn').value = numMatch[1];
 
@@ -154,7 +206,7 @@ function autoFillBill() {
     .replace(/\s+/g, ' ')
     .trim();
 
-  $('titleIn').value = cleanTitle ? cleanTitle.charAt(0).toUpperCase() + cleanTitle.slice(1) : 'Scanned Bill Expense';
+  $('titleIn').value = cleanTitle ? cleanTitle.charAt(0).toUpperCase() + cleanTitle.slice(1) : '';
   $('billTextIn').value = '';
 }
 
