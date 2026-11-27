@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SplitMate Pro — Smart Hostel & Trip Expense Splitter</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <header>
+    <div>
+      <h1>💸 SplitMate Pro</h1>
+      <p>Smart Expense Splitter • UPI QR Pay • Auto Bill Reader</p>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button class="btn btn-ghost" onclick="addGroup()">+ New Group</button>
+      <button class="btn btn-ghost" onclick="exportReport()">📥 Export Report</button>
+      <button class="btn btn-ghost" onclick="resetDemo()">Reset Demo</button>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <div class="group-bar" id="groupBar"></div>
+
+    <div class="grid">
+      <div>
+        <div class="card">
+          <h2>👥 Group Members</h2>
+          <div style="display:flex; gap:8px;">
+            <input id="memberIn" placeholder="Enter roommate/friend name..." onkeydown="if(event.key==='Enter') addMember()" />
+            <button class="btn btn-primary" onclick="addMember()">Add</button>
+          </div>
+          <div class="tags" id="memberTags"></div>
+        </div>
+
+        <div class="card">
+          <h2>➕ Add New Expense</h2>
+
+          <div class="smart-scanner">
+            <small>✨ Smart Bill / Payment Text Auto-Fill</small>
+            <div style="display:flex; gap:6px;">
+              <input id="billTextIn" placeholder='Paste e.g. "Paid 450 for Mess Lunch"' />
+              <button class="btn btn-primary" onclick="autoFillBill()">Auto-Fill</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Expense Title</label>
+            <input id="titleIn" placeholder="e.g., Sattu & Fruits, Dehradun Cab" />
+          </div>
+
+          <div class="row">
+            <div class="field">
+              <label>Amount (₹)</label>
+              <input id="amountIn" type="number" min="1" placeholder="500" />
+            </div>
+            <div class="field">
+              <label>Category</label>
+              <select id="catIn">
+                <option>🍔 Food & Mess</option>
+                <option>🛒 Groceries</option>
+                <option>🚕 Travel & Cab</option>
+                <option>🏠 Room & Bills</option>
+                <option>📦 Other</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="field">
+              <label>Paid By</label>
+              <select id="payerIn"></select>
+            </div>
+            <div class="field">
+              <label>Split Mode</label>
+              <select id="splitMode" onchange="toggleCustom()">
+                <option value="equal">Equal Split</option>
+                <option value="custom">Custom Split</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="custom-box" id="customBox"></div>
+          <button class="btn btn-primary" style="width:100%;" onclick="addExpense()">Save to Database</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="stats">
+          <div class="stat"><small>Total Group Spend</small><strong id="statTotal">₹0</strong></div>
+          <div class="stat"><small>Per Person Avg</small><strong id="statAvg">₹0</strong></div>
+          <div class="stat"><small>Saved Records</small><strong id="statCount">0</strong></div>
+        </div>
+
+        <div class="card">
+          <h2>🤝 Smart Settlement + Instant UPI QR</h2>
+          <div id="settleList"></div>
+        </div>
+
+        <div class="card">
+          <h2>📊 Net Member Balances</h2>
+          <div id="balList"></div>
+        </div>
+
+        <div class="card">
+          <h2>📈 Category-Wise Spending</h2>
+          <div id="catList"></div>
+        </div>
+
+        <div class="card">
+          <h2>🧾 Database Expense History</h2>
+          <div id="histList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="upiModal" onclick="if(event.target===this) closeUPI()">
+    <div class="modal">
+      <h3 id="upiTitle">Pay via UPI</h3>
+      <p id="upiSub" style="font-size:0.85rem; color:#64748b; margin-top:4px;"></p>
+      <img id="upiQrImg" alt="UPI QR Code" />
+      <p style="font-size:0.78rem; color:#475569; margin-bottom:12px;">Scan with GPay / PhonePe / Paytm</p>
+      <button class="btn btn-primary" style="width:100%;" onclick="closeUPI()">Done</button>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "database_name": "SplitMate_Pro_DB",
+  "storage_type": "Browser LocalStorage (JSON)",
+  "groups": [
+    {
+      "id": "g1",
+      "name": "RIT Hostel Room 122",
+      "members": ["Piyush", "Sayan Mirdha", "Keshav", "Asutosh Anand"],
+      "expenses": [
+        { "id": 1, "title": "Mess & Lunch", "amount": 1650, "paidBy": "Piyush" }
+      ]
+    }
+  ]
+}
