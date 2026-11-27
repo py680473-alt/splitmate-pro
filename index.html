@@ -64,7 +64,7 @@
   <header>
     <div>
       <h1>💸 SplitMate Pro</h1>
-      <p>Smart Expense Splitter • Live Cloud Sync • Individual UPI QR</p>
+      <p>Smart Expense Splitter • Live Cloud Sync • Direct WhatsApp & UPI</p>
     </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
       <div class="user-pill" id="userBadge" style="display:none;">
@@ -98,15 +98,16 @@
     <div class="grid">
       <div>
         <div class="card">
-          <h2>👥 Group Members & Individual UPI</h2>
+          <h2>👥 Group Members, UPI & WhatsApp</h2>
           <div style="display:flex; flex-direction:column; gap:6px;">
+            <input id="memberIn" placeholder="Member name (e.g. Keshav)..." onkeydown="if(event.key==='Enter') addMember()" />
             <div style="display:flex; gap:6px;">
-              <input id="memberIn" placeholder="Member name (e.g. Sayan)..." onkeydown="if(event.key==='Enter') addMember()" />
-              <input id="memberUpiIn" placeholder="UPI ID (e.g. sayan@okicici)" onkeydown="if(event.key==='Enter') addMember()" />
+              <input id="memberUpiIn" placeholder="UPI ID (e.g. keshav@oksbi)" onkeydown="if(event.key==='Enter') addMember()" />
+              <input id="memberPhoneIn" placeholder="WhatsApp (e.g. 9876543210)" onkeydown="if(event.key==='Enter') addMember()" />
             </div>
-            <button class="btn btn-primary" style="width:100%;" onclick="addMember()">+ Add Member with UPI</button>
+            <button class="btn btn-primary" style="width:100%;" onclick="addMember()">+ Add Member</button>
           </div>
-          <small style="display:block; margin-top:6px; color:#64748b; font-size:0.75rem;">🔒 Members with pending dues cannot leave until settled.</small>
+          <small style="display:block; margin-top:6px; color:#64748b; font-size:0.75rem;">🔒 Members with pending dues cannot leave until settled. Click [UPI] or [📱] on tag to edit.</small>
           <div class="tags" id="memberTags"></div>
         </div>
 
@@ -162,7 +163,6 @@
             </div>
           </div>
 
-          <!-- Who is splitting (for "pays but didn't eat") -->
           <div class="field" id="selectiveBox">
             <label style="font-size:0.8rem;">Who shares this expense? (Uncheck if someone paid but didn't use)</label>
             <div class="split-checks" id="splitChecks"></div>
@@ -187,7 +187,7 @@
         </div>
 
         <div class="card">
-          <h2>🤝 Smart Settlement + Individual UPI QR</h2>
+          <h2>🤝 Smart Settlement + Direct WhatsApp & UPI</h2>
           <div id="settleList"></div>
         </div>
 

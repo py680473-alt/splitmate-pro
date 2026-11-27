@@ -23,6 +23,7 @@ const SEED_DB = {
       deadline: '',
       members: ['Piyush', 'Rohan', 'Aman', 'Vikash'],
       upiIds: { Piyush: '9142543943@fam' },
+      phones: {},
       expenses: [
         { id: 1, title: 'Chana, Sattu & Fruits', amount: 400, cat: '🛒 Groceries', payer: 'Piyush', splits: { Piyush: 100, Rohan: 100, Aman: 100, Vikash: 100 }, date: 'Today' },
         { id: 2, title: 'Night Canteen Maggi', amount: 240, cat: '🍔 Food & Mess', payer: 'Rohan', splits: { Piyush: 60, Rohan: 60, Aman: 60, Vikash: 60 }, date: 'Yesterday' },
@@ -35,6 +36,7 @@ const SEED_DB = {
       deadline: '',
       members: ['Piyush', 'Rohan', 'Aman'],
       upiIds: { Piyush: '9142543943@fam' },
+      phones: {},
       expenses: [
         { id: 4, title: 'Bus Tickets (Roorkee–DDN)', amount: 450, cat: '🚕 Travel & Cab', payer: 'Piyush', splits: { Piyush: 150, Rohan: 150, Aman: 150 }, date: 'Nov' }
       ]
@@ -50,6 +52,7 @@ const $ = id => document.getElementById(id);
 const activeGroup = () => {
   const g = db.groups.find(grp => grp.id === db.active) || db.groups[0];
   if (!g.upiIds) g.upiIds = {};
+  if (!g.phones) g.phones = {};
   if (g.deadline === undefined) g.deadline = '';
   return g;
 };
@@ -87,7 +90,8 @@ auth.onAuthStateChanged(async user => {
 
   if (user) {
     $('authModal').style.display = 'none';
-    $('userBadge').style.display = 'flex';$('userEmailText').textContent = '👤 ' + user.email;
+    $('userBadge').style.display = 'flex';
+    $('userEmailText').textContent = '👤 ' + user.email;
 
     const docRef = firestore.collection('users').doc(user.uid);
     unsubscribeSync = docRef.onSnapshot(async snap => {
@@ -104,7 +108,8 @@ auth.onAuthStateChanged(async user => {
       render();
     });
   } else {
-    $('authModal').style.display = 'flex';$('userBadge').style.display = 'none';
+    $('authModal').style.display = 'flex';
+    $('userBadge').style.display = 'none';
   }
 });
 
@@ -133,7 +138,7 @@ function addGroup() {
   const name = prompt('Enter new group name (e.g., Mussoorie Trip):')?.trim();
   if (!name) return;
   const id = 'g_' + Date.now();
-  db.groups.push({ id, name, deadline: '', members: ['Piyush'], upiIds: { Piyush: '9142543943@fam' }, expenses: [] });
+  db.groups.push({ id, name, deadline: '', members: ['Piyush'], upiIds: { Piyush: '9142543943@fam' }, phones: {}, expenses: [] });
   db.active = id;
   saveDB();
 }
@@ -144,28 +149,48 @@ function setDeadline() {
   saveDB();
 }
 
+function formatIndianPhone(raw) {
+  const digits = (raw || '').replace(/\D/g, '');
+  if (!digits) return '';
+  if (digits.length === 10) return '91' + digits;
+  return digits;
+}
+
 function addMember() {
   const name = $('memberIn').value.trim();
   const upi = $('memberUpiIn').value.trim();
+  const phone = formatIndianPhone($('memberPhoneIn').value.trim());
   const g = activeGroup();
   if (!name) return;
 
   if (!g.members.includes(name)) {
     g.members.push(name);
   }
-  if (upi) {
-    g.upiIds[name] = upi;
-  }
-  $('memberIn').value = '';$('memberUpiIn').value = '';
+  if (upi) g.upiIds[name] = upi;
+  if (phone) g.phones[name] = phone;
+
+  $('memberIn').value = '';
+  $('memberUpiIn').value = '';
+  $('memberPhoneIn').value = '';
   saveDB();
 }
 
 function editMemberUpi(name) {
   const g = activeGroup();
   const currentUpi = g.upiIds[name] || '';
-  const updated = prompt(`Enter UPI ID for ${name} (e.g. ${name.toLowerCase()}@okicici):`, currentUpi);
+  const updated = prompt(`Enter UPI ID for ${name} (e.g. ${name.toLowerCase()}@oksbi):`, currentUpi);
   if (updated !== null) {
     g.upiIds[name] = updated.trim();
+    saveDB();
+  }
+}
+
+function editMemberPhone(name) {
+  const g = activeGroup();
+  const currentPhone = g.phones[name] || '';
+  const updated = prompt(`Enter 10-digit WhatsApp number for ${name} (e.g. 9876543210):`, currentPhone);
+  if (updated !== null) {
+    g.phones[name] = formatIndianPhone(updated);
     saveDB();
   }
 }
@@ -194,6 +219,7 @@ function removeMember(name) {
 
   g.members = g.members.filter(m => m !== name);
   delete g.upiIds[name];
+  delete g.phones[name];
   saveDB();
 }
 
@@ -205,7 +231,8 @@ async function scanReceiptOCR(event) {
   try {
     const result = await Tesseract.recognize(file, 'eng');
     const text = result.data.text.replace(/\n+/g, ', ').trim();
-    $('billTextIn').value = text.slice(0, 140);$('ocrStatus').textContent = '✅ Scanned! Click Auto-Fill or edit text.';
+    $('billTextIn').value = text.slice(0, 140);
+    $('ocrStatus').textContent = '✅ Scanned! Click Auto-Fill or edit text.';
   } catch (err) {
     console.error(err);
     $('ocrStatus').textContent = '❌ Could not read image clearly.';
@@ -281,7 +308,8 @@ function autoFillBill() {
 }
 
 function toggleCustom() {
-  const isCustom = $('splitMode').value === 'custom';$('customBox').style.display = isCustom ? 'block' : 'none';
+  const isCustom = $('splitMode').value === 'custom';
+  $('customBox').style.display = isCustom ? 'block' : 'none';
   $('selectiveBox').style.display = isCustom ? 'none' : 'block';
   if (isCustom) {
     $('customBox').innerHTML = activeGroup().members.map(m =>
@@ -326,7 +354,8 @@ function addExpense() {
   });
 
   $('titleIn').value = '';
-  $('amountIn').value = '';$('splitMode').value = 'equal';
+  $('amountIn').value = '';
+  $('splitMode').value = 'equal';
   toggleCustom();
   saveDB();
 }
@@ -359,13 +388,25 @@ function calculateSettlements(balances) {
   return tx;
 }
 
-/* === WHATSAPP PAYMENT REMINDER NOTIFICATION === */
+/* === DIRECT WHATSAPP PAYMENT REMINDER === */
 function sendReminder(from, to, amt) {
   const g = activeGroup();
   const receiverUpi = g.upiIds[to] || '9142543943@fam';
   const dueText = g.deadline ? ` (Deadline: ${g.deadline})` : '';
-  const msg = `💸 *SplitMate Pro Payment Reminder*\n\nHi *${from}*, your pending share for *${g.name}* is *₹${amt}*, payable to *${to}*${dueText}.\n\nPay via UPI ID: \`${receiverUpi}\`\nLive App: https://py680473-alt.github.io/splitmate-pro/`;
-  window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+  const msg = `💸 *SplitMate Pro Payment Reminder*\n\nHi *${from}*, your pending share for *${g.name}* is *₹${amt}*, payable to *${to}*${dueText}.\n\nPay via UPI ID: ${receiverUpi}\nLive App: https://py680473-alt.github.io/splitmate-pro/`;
+
+  let phone = g.phones[from] || '';
+  if (!phone) {
+    const entered = prompt(`Enter ${from}'s 10-digit WhatsApp number to send directly (or leave blank to pick from WhatsApp):`);
+    if (entered && entered.trim()) {
+      phone = formatIndianPhone(entered);
+      g.phones[from] = phone;
+      saveDB();
+    }
+  }
+
+  const baseUrl = phone ? `https://wa.me/${phone}` : `https://wa.me/`;
+  window.open(`${baseUrl}?text=${encodeURIComponent(msg)}`, '_blank');
 }
 
 function openUPI(from, to, amt) {
@@ -401,8 +442,8 @@ function exportReport() {
 function render() {
   const g = activeGroup();
   const sampleAmt = g.expenses.length ? g.expenses[g.expenses.length - 1].amount : 500;
-  if ($('titleIn'))$('titleIn').placeholder = `e.g. Hotel, Food, Cab (${g.name})`;
-  if ($('billTextIn'))$('billTextIn').placeholder = `e.g. "Hotel 4000, Food ${sampleAmt}, Cab 800"`;
+  if ($('titleIn')) $('titleIn').placeholder = `e.g. Hotel, Food, Cab (${g.name})`;
+  if ($('billTextIn')) $('billTextIn').placeholder = `e.g. "Hotel 4000, Food ${sampleAmt}, Cab 800"`;
 
   $('deadlineIn').value = g.deadline || '';
   const banner = $('deadlineBanner');
@@ -429,8 +470,11 @@ function render() {
 
   $('memberTags').innerHTML = g.members.map(m => {
     const hasUpi = g.upiIds[m] ? '💳' : '➕UPI';
-    return `<span class="tag" title="Click UPI icon to set/edit ${m}'s UPI ID">
-      ${m} <small onclick="editMemberUpi('${m}')" style="cursor:pointer; opacity:0.85;">[${hasUpi}]</small>
+    const hasPhone = g.phones[m] ? '📱' : '➕📱';
+    return `<span class="tag">
+      ${m}
+      <small onclick="editMemberUpi('${m}')" title="Set/Edit ${m}'s UPI ID" style="cursor:pointer; opacity:0.85;">[${hasUpi}]</small>
+      <small onclick="editMemberPhone('${m}')" title="Set/Edit ${m}'s WhatsApp Number" style="cursor:pointer; opacity:0.85;">[${hasPhone}]</small>
       <b onclick="removeMember('${m}')">×</b>
     </span>`;
   }).join('');
@@ -452,7 +496,8 @@ function render() {
     cats[e.cat] = (cats[e.cat] || 0) + e.amount;
   }
 
-  $('statTotal').textContent = '₹' + Math.round(total);$('statAvg').textContent = '₹' + (g.members.length ? Math.round(total / g.members.length) : 0);
+  $('statTotal').textContent = '₹' + Math.round(total);
+  $('statAvg').textContent = '₹' + (g.members.length ? Math.round(total / g.members.length) : 0);
   $('statCount').textContent = g.expenses.length;
 
   const settlements = calculateSettlements(bal);
