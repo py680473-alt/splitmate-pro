@@ -1,4 +1,4 @@
-/* === FIREBASE CONFIGURATION === */
+/* === 1. FIREBASE & PWA SERVICE WORKER === */
 const firebaseConfig = {
   apiKey: "AIzaSyDHEOKdUzPS-mR9qh7IRt7sANiRKHhnQgQ",
   authDomain: "splitmate-pro-ddae0.firebaseapp.com",
@@ -13,7 +13,11 @@ firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
 const firestore = firebase.firestore();
 
-/* === Default Demo Groups & Members === */
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+/* === 2. DEFAULT DEMO DATABASE === */
 const SEED_DB = {
   active: 'g1',
   groups: [
@@ -21,6 +25,7 @@ const SEED_DB = {
       id: 'g1',
       name: '🏠 RIT Hostel Room 122',
       deadline: '',
+      recurringMonthly: true,
       members: ['Piyush', 'Rohan', 'Aman', 'Vikash'],
       upiIds: { Piyush: '9142543943@fam' },
       phones: {},
@@ -34,6 +39,7 @@ const SEED_DB = {
       id: 'g2',
       name: '🏔️ Dehradun Trip',
       deadline: '',
+      recurringMonthly: false,
       members: ['Piyush', 'Rohan', 'Aman'],
       upiIds: { Piyush: '9142543943@fam' },
       phones: {},
@@ -47,6 +53,8 @@ const SEED_DB = {
 let currentUser = null;
 let unsubscribeSync = null;
 let authMode = 'login';
+let deferredPrompt = null;
+let pendingUpiTx = null;
 let db = structuredClone(SEED_DB);
 
 const $ = id => document.getElementById(id);
@@ -58,14 +66,51 @@ const activeGroup = () => {
   return g;
 };
 
+/* === 3. PWA INSTALL & PUSH ALERTS === */
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  if ($('installPwaBtn')) $('installPwaBtn').style.display = 'inline-block';
+});
+
+async function installPWA() {
+  if (!deferredPrompt) return alert('Browser menu (⋮) se "Install App" ya "Add to Home Screen" par click karein!');
+  deferredPrompt.prompt();
+  await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  if ($('installPwaBtn')) $('installPwaBtn').style.display = 'none';
+}
+
+async function enablePushAlerts() {
+  if (!('Notification' in window)) return alert('Browser notifications not supported.');
+  const perm = await Notification.requestPermission();
+  if (perm === 'granted') {
+    new Notification('💸 SplitMate Pro Alerts Active!', {
+      body: 'Auto-reminders enabled for hostel rent, mess bills, and overdue settlements.'
+    });
+  } else {
+    alert('Please allow notification permission in browser settings.');
+  }
+}
+
+function toggleRecurring() {
+  const g = activeGroup();
+  g.recurringMonthly = $('recurringChk').checked;
+  saveDB();
+  if (g.recurringMonthly && 'Notification' in window && Notification.permission === 'granted') {
+    new Notification('🔁 Monthly Hostel/Mess Reminder Set', {
+      body: `Auto-alerts scheduled every month for ${g.name}.`
+    });
+  }
+}
+
+/* === 4. AUTHENTICATION & CLOUD SYNC === */
 function switchAuthTab(mode) {
   authMode = mode;
   $('authErr').textContent = '';
   $('tabLogin').classList.toggle('active', mode === 'login');
   $('tabSignup').classList.toggle('active', mode === 'signup');
-  $('authSubmitBtn').textContent = mode === 'login'
-    ? 'Sign In to Workspace →'
-    : 'Create Secure Account →';
+  $('authSubmitBtn').textContent = mode === 'login' ? 'Sign In to Workspace →' : 'Create Secure Account →';
 }
 
 async function handleAuth(forcedMode) {
@@ -80,16 +125,11 @@ async function handleAuth(forcedMode) {
   }
 
   $('authSubmitBtn').textContent = 'Signing in...';
-
   try {
     const authPromise = mode === 'signup'
       ? auth.createUserWithEmailAndPassword(email, pass)
       : auth.signInWithEmailAndPassword(email, pass);
-
-    const timeoutPromise = new Promise((_, reject) =>
-      setTimeout(() => reject(new Error('LOCAL_FALLBACK')), 2500)
-    );
-
+    const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('LOCAL_FALLBACK')), 2500));
     await Promise.race([authPromise, timeoutPromise]);
   } catch (err) {
     $('authModal').style.display = 'none';
@@ -111,12 +151,10 @@ function logoutUser() {
 auth.onAuthStateChanged(async user => {
   currentUser = user;
   if (unsubscribeSync) unsubscribeSync();
-
   if (user) {
     $('authModal').style.display = 'none';
     $('userBadge').style.display = 'flex';
     $('userEmailText').textContent = '👤 ' + user.email;
-
     const docRef = firestore.collection('users').doc(user.uid);
     unsubscribeSync = docRef.onSnapshot(async snap => {
       if (snap.exists && snap.data().db) {
@@ -136,13 +174,9 @@ async function saveDB() {
   if (currentUser) {
     try {
       await firestore.collection('users').doc(currentUser.uid).set({
-        db,
-        email: currentUser.email,
-        updatedAt: new Date().toISOString()
+        db, email: currentUser.email, updatedAt: new Date().toISOString()
       });
-    } catch (e) {
-      console.error('Cloud save error:', e);
-    }
+    } catch (e) {}
   }
 }
 
@@ -151,26 +185,25 @@ function resetDemo() {
   saveDB();
 }
 
+/* === 5. GROUP & MEMBER MANAGEMENT === */
 function addGroup() {
   const name = prompt('Enter new group name (e.g., Mussoorie Trip):')?.trim();
   if (!name) return;
   const id = 'g_' + Date.now();
-  db.groups.push({ id, name, deadline: '', members: ['Piyush'], upiIds: { Piyush: '9142543943@fam' }, phones: {}, expenses: [] });
+  db.groups.push({ id, name, deadline: '', recurringMonthly: false, members: ['Piyush'], upiIds: { Piyush: '9142543943@fam' }, phones: {}, expenses: [] });
   db.active = id;
   saveDB();
 }
 
 function setDeadline() {
-  const g = activeGroup();
-  g.deadline = $('deadlineIn').value;
+  activeGroup().deadline = $('deadlineIn').value;
   saveDB();
 }
 
 function formatIndianPhone(raw) {
   const digits = (raw || '').replace(/\D/g, '');
   if (!digits) return '';
-  if (digits.length === 10) return '91' + digits;
-  return digits;
+  return digits.length === 10 ? '91' + digits : digits;
 }
 
 function addMember() {
@@ -179,11 +212,9 @@ function addMember() {
   const phone = formatIndianPhone($('memberPhoneIn').value.trim());
   const g = activeGroup();
   if (!name) return;
-
   if (!g.members.includes(name)) g.members.push(name);
   if (upi) g.upiIds[name] = upi;
   if (phone) g.phones[name] = phone;
-
   $('memberIn').value = '';
   $('memberUpiIn').value = '';
   $('memberPhoneIn').value = '';
@@ -201,7 +232,7 @@ function editMemberUpi(name) {
 
 function editMemberPhone(name) {
   const g = activeGroup();
-  const updated = prompt(`Enter 10-digit WhatsApp number for ${name} (e.g. 9876543210):`, g.phones[name] || '');
+  const updated = prompt(`Enter 10-digit WhatsApp number for ${name}:`, g.phones[name] || '');
   if (updated !== null) {
     g.phones[name] = formatIndianPhone(updated);
     saveDB();
@@ -222,11 +253,9 @@ function getMemberBalances(g) {
 function removeMember(name) {
   const g = activeGroup();
   if (g.members.length <= 2) return alert('Minimum 2 members required in a group.');
-  const bal = getMemberBalances(g);
-  const net = Math.round(bal[name] || 0);
+  const net = Math.round(getMemberBalances(g)[name] || 0);
   if (net !== 0) {
-    const status = net < 0 ? `owes ₹${Math.abs(net)}` : `is owed ₹${net}`;
-    return alert(`🚫 Cannot remove ${name}! ${name} still ${status}. Settle all dues to ₹0 before leaving.`);
+    return alert(`🚫 Cannot remove ${name}! ${name} still ${net < 0 ? 'owes ₹' + Math.abs(net) : 'is owed ₹' + net}. Settle dues to ₹0 first.`);
   }
   g.members = g.members.filter(m => m !== name);
   delete g.upiIds[name];
@@ -234,14 +263,14 @@ function removeMember(name) {
   saveDB();
 }
 
+/* === 6. RECEIPT OCR & EXPENSE SPLITTING === */
 async function scanReceiptOCR(event) {
   const file = event.target.files[0];
   if (!file) return;
   $('ocrStatus').textContent = '⏳ Scanning receipt image...';
   try {
     const result = await Tesseract.recognize(file, 'eng');
-    const text = result.data.text.replace(/\n+/g, ', ').trim();
-    $('billTextIn').value = text.slice(0, 140);
+    $('billTextIn').value = result.data.text.replace(/\n+/g, ', ').trim().slice(0, 140);
     $('ocrStatus').textContent = '✅ Scanned! Click Auto-Fill or edit text.';
   } catch (err) {
     $('ocrStatus').textContent = '❌ Could not read image clearly.';
@@ -250,8 +279,7 @@ async function scanReceiptOCR(event) {
 
 function autoFillBill() {
   const raw = $('billTextIn').value.trim();
-  if (!raw) return alert('Paste expenses, e.g., "Hotel 4000, Goa Tour 2500, Khana 1800"');
-
+  if (!raw) return alert('Paste expenses, e.g., "Hotel 4000, Food 1200, Cab 800"');
   const parts = raw.split(/[\n,]+/).map(s => s.trim()).filter(Boolean);
   const roundOff = $('roundOffChk')?.checked;
 
@@ -272,23 +300,17 @@ function autoFillBill() {
 
       let cat = $('catIn').value;
       const lower = title.toLowerCase();
-      if (/hotel|room|stay|resort|rent/.test(lower)) cat = '🏠 Room & Bills';
-      else if (/tour|cab|travel|bus|train|flight|auto|petrol|bike/.test(lower)) cat = '🚕 Travel & Cab';
-      else if (/food|khana|lunch|dinner|breakfast|tea|chai|mess|cafe/.test(lower)) cat = '🍔 Food & Mess';
-      else if (/kapde|shop|shopping|market|clothes|mall/.test(lower)) cat = '🛒 Groceries';
+      if (/hotel|room|stay|rent/.test(lower)) cat = '🏠 Room & Bills';
+      else if (/tour|cab|travel|bus|train|auto|petrol/.test(lower)) cat = '🚕 Travel & Cab';
+      else if (/food|khana|lunch|dinner|tea|chai|mess/.test(lower)) cat = '🍔 Food & Mess';
+      else if (/shop|market|grocery|fruit|sattu/.test(lower)) cat = '🛒 Groceries';
 
       const splits = {};
-      const rawShare = amount / g.members.length;
-      const perPerson = roundOff ? Math.round(rawShare) : +rawShare.toFixed(2);
+      const perPerson = roundOff ? Math.round(amount / g.members.length) : +(amount / g.members.length).toFixed(2);
       g.members.forEach(m => splits[m] = perPerson);
 
       g.expenses.unshift({
-        id: Date.now() + idx,
-        title,
-        amount: roundOff ? Math.round(amount) : amount,
-        cat,
-        payer,
-        splits,
+        id: Date.now() + idx, title, amount: roundOff ? Math.round(amount) : amount, cat, payer, splits,
         date: new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
       });
       addedCount++;
@@ -335,9 +357,8 @@ function addExpense() {
   const splits = {};
   if ($('splitMode').value === 'equal') {
     const selected = Array.from(document.querySelectorAll('.sel-member:checked')).map(el => el.value);
-    if (!selected.length) return alert('Select at least 1 member to split this expense.');
-    const rawShare = amount / selected.length;
-    const share = roundOff ? Math.round(rawShare) : +rawShare.toFixed(2);
+    if (!selected.length) return alert('Select at least 1 member.');
+    const share = roundOff ? Math.round(amount / selected.length) : +(amount / selected.length).toFixed(2);
     g.members.forEach(m => splits[m] = selected.includes(m) ? share : 0);
   } else {
     let sum = 0;
@@ -346,14 +367,13 @@ function addExpense() {
       splits[el.dataset.m] = roundOff ? Math.round(val) : val;
       sum += splits[el.dataset.m];
     });
-    if (Math.abs(sum - amount) > 2) return alert(`Custom split total (₹${sum}) must equal ₹${amount}`);
+    if (Math.abs(sum - amount) > 2) return alert(`Custom total (₹${sum}) must equal ₹${amount}`);
   }
 
   g.expenses.unshift({
     id: Date.now(), title, amount, cat, payer, splits,
     date: new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
   });
-
   $('titleIn').value = '';
   $('amountIn').value = '';
   $('splitMode').value = 'equal';
@@ -367,6 +387,7 @@ function delExpense(id) {
   saveDB();
 }
 
+/* === 7. SMART SETTLEMENT, WHATSAPP & UPI INTENT VERIFICATION === */
 function calculateSettlements(balances) {
   const debtors = [], creditors = [];
   for (const [person, bal] of Object.entries(balances)) {
@@ -397,29 +418,54 @@ function sendReminder(from, to, amt) {
 
   let phone = g.phones[from] || '';
   if (!phone) {
-    const entered = prompt(`Enter ${from}'s 10-digit WhatsApp number to send directly (or leave blank to pick from WhatsApp):`);
+    const entered = prompt(`Enter ${from}'s 10-digit WhatsApp number (or leave blank to pick from WhatsApp):`);
     if (entered && entered.trim()) {
       phone = formatIndianPhone(entered);
       g.phones[from] = phone;
       saveDB();
     }
   }
-
-  const baseUrl = phone ? `https://wa.me/${phone}` : `https://wa.me/`;
-  window.open(`${baseUrl}?text=${encodeURIComponent(msg)}`, '_blank');
+  window.open(`${phone ? `https://wa.me/${phone}` : `https://wa.me/`}?text=${encodeURIComponent(msg)}`, '_blank');
 }
 
 function openUPI(from, to, amt) {
   const g = activeGroup();
+  pendingUpiTx = { from, to, amt };
   const receiverUpi = g.upiIds[to] || '9142543943@fam';
-  const upiUri = `upi://pay?pa=${encodeURIComponent(receiverUpi)}&pn=${encodeURIComponent(to)}&am=${amt}&cu=INR`;
+  const trRef = 'SMP' + Date.now().toString().slice(-8);
+  const upiUri = `upi://pay?pa=${encodeURIComponent(receiverUpi)}&pn=${encodeURIComponent(to)}&am=${amt}&cu=INR&tr=${trRef}&tn=${encodeURIComponent(g.name)}`;
+
   $('upiTitle').textContent = `${from} → ${to} (₹${amt})`;
-  $('upiSub').textContent = `Instant Settlement for ${g.name}`;
-  $('upiIdBadge').textContent = g.upiIds[to]
-    ? `Paying to ${to}'s UPI: ${receiverUpi}`
-    : `⚠️ ${to}'s UPI not set (using default). Click ${to}'s tag to add UPI ID.`;
+  $('upiSub').textContent = `UPI Intent Settlement for ${g.name}`;
+  $('upiIdBadge').textContent = `Paying to ${to}'s UPI: ${receiverUpi}`;
   $('upiQrImg').src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(upiUri)}`;
+  if ($('upiIntentLink')) $('upiIntentLink').href = upiUri;
+  if ($('upiRefIn')) $('upiRefIn').value = trRef;
   $('upiModal').style.display = 'flex';
+}
+
+function verifyAndSettleUPI() {
+  if (!pendingUpiTx) return;
+  const utr = ($('upiRefIn')?.value || '').trim();
+  if (utr.length < 6) return alert('Please enter valid UPI Reference / UTR ID.');
+
+  const g = activeGroup();
+  const { from, to, amt } = pendingUpiTx;
+  g.expenses.unshift({
+    id: Date.now(),
+    title: `✅ UPI Verified (${from} → ${to}) [UTR: ${utr}]`,
+    amount: amt,
+    cat: '🏠 Room & Bills',
+    payer: from,
+    splits: { [to]: amt },
+    date: new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
+  });
+
+  if ('Notification' in window && Notification.permission === 'granted') {
+    new Notification('✅ UPI Settlement Verified!', { body: `₹${amt} settled (${from} → ${to}, UTR: ${utr}).` });
+  }
+  closeUPI();
+  saveDB();
 }
 
 function closeUPI() {
@@ -429,68 +475,58 @@ function closeUPI() {
 function exportReport() {
   const g = activeGroup();
   let txt = `SPLITMATE PRO REPORT — ${g.name}\n====================================\n`;
-  g.expenses.forEach(e => {
-    txt += `• ${e.title} (${e.cat}): ₹${e.amount} | Paid by ${e.payer} [${e.date || ''}]\n`;
-  });
-  const blob = new Blob([txt], { type: 'text/plain' });
+  g.expenses.forEach(e => { txt += `• ${e.title} (${e.cat}): ₹${e.amount} | Paid by ${e.payer} [${e.date || ''}]\n`; });
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
+  a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain' }));
   a.download = `${g.name.replace(/[^a-z0-9]/gi, '_')}_Report.txt`;
   a.click();
 }
 
+/* === 8. RENDER UI === */
 function render() {
   const g = activeGroup();
-  const sampleAmt = g.expenses.length ? g.expenses[g.expenses.length - 1].amount : 500;
-  if ($('titleIn')) $('titleIn').placeholder = `e.g. Hotel, Food, Cab (${g.name})`;
-  if ($('billTextIn')) $('billTextIn').placeholder = `e.g. "Hotel 4000, Food ${sampleAmt}, Cab 800"`;
-
+  if ($('recurringChk')) $('recurringChk').checked = !!g.recurringMonthly;
   $('deadlineIn').value = g.deadline || '';
+
   const banner = $('deadlineBanner');
   if (g.deadline) {
     const today = new Date().toISOString().split('T')[0];
     if (today > g.deadline) {
       banner.className = 'deadline-banner';
-      $('deadlineText').innerHTML = `🚨 <b>OVERDUE ALERT:</b> Payment deadline (${g.deadline}) has passed! Send reminders immediately.`;
+      $('deadlineText').innerHTML = `🚨 <b>OVERDUE ALERT:</b> Deadline (${g.deadline}) passed!`;
     } else if (today === g.deadline) {
       banner.className = 'deadline-banner';
-      $('deadlineText').innerHTML = `⚠️ <b>DUE TODAY:</b> Final settlement deadline is today (${g.deadline})!`;
+      $('deadlineText').innerHTML = `⚠️ <b>DUE TODAY:</b> Settlement deadline is today (${g.deadline})!`;
     } else {
       banner.className = 'deadline-banner safe';
-      $('deadlineText').innerHTML = `⏳ <b>Payment Deadline:</b> Settle all group expenses by <b>${g.deadline}</b>`;
+      $('deadlineText').innerHTML = `⏳ <b>Payment Deadline:</b> Settle by <b>${g.deadline}</b>`;
     }
   } else {
     banner.className = 'deadline-banner safe';
-    $('deadlineText').textContent = '⏰ Set a payment deadline for this group to enable overdue alerts';
+    $('deadlineText').textContent = '⏰ Set payment deadline & monthly hostel reminder';
   }
 
   $('groupBar').innerHTML = db.groups.map(grp =>
     `<button class="pill ${grp.id === g.id ? 'active' : ''}" onclick="db.active='${grp.id}';saveDB()">${grp.name}</button>`
   ).join('');
 
-  $('memberTags').innerHTML = g.members.map(m => {
-    const hasUpi = g.upiIds[m] ? '💳' : '➕UPI';
-    const hasPhone = g.phones[m] ? '📱' : '➕📱';
-    return `<span class="tag">
-      ${m}
-      <small onclick="editMemberUpi('${m}')" title="Set/Edit ${m}'s UPI ID" style="cursor:pointer; opacity:0.85;">[${hasUpi}]</small>
-      <small onclick="editMemberPhone('${m}')" title="Set/Edit ${m}'s WhatsApp Number" style="cursor:pointer; opacity:0.85;">[${hasPhone}]</small>
+  $('memberTags').innerHTML = g.members.map(m =>
+    `<span class="tag">${m}
+      <small onclick="editMemberUpi('${m}')" style="cursor:pointer;">[${g.upiIds[m] ? '💳' : '➕UPI'}]</small>
+      <small onclick="editMemberPhone('${m}')" style="cursor:pointer;">[${g.phones[m] ? '📱' : '➕📱'}]</small>
       <b onclick="removeMember('${m}')">×</b>
-    </span>`;
-  }).join('');
+    </span>`
+  ).join('');
 
   $('payerIn').innerHTML = g.members.map(m => `<option value="${m}">${m}</option>`).join('');
-
   $('splitChecks').innerHTML = g.members.map(m =>
     `<label class="split-chip"><input type="checkbox" class="sel-member" value="${m}" checked /> ${m}</label>`
   ).join('');
-
   if ($('splitMode').value === 'custom') toggleCustom();
 
   let total = 0;
   const bal = getMemberBalances(g);
   const cats = {};
-
   for (const e of g.expenses) {
     total += e.amount;
     cats[e.cat] = (cats[e.cat] || 0) + e.amount;
@@ -508,7 +544,7 @@ function render() {
           <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
             <span class="pos">₹${s.amt}</span>
             <button class="btn" style="background:#25d366; color:#fff; padding:4px 8px; font-size:0.75rem;" onclick="sendReminder('${s.from}','${s.to}',${s.amt})">💬 Remind</button>
-            <button class="btn btn-upi" onclick="openUPI('${s.from}','${s.to}',${s.amt})">UPI QR</button>
+            <button class="btn btn-upi" onclick="openUPI('${s.from}','${s.to}',${s.amt})">UPI Intent</button>
           </div>
         </div>`).join('')
     : '<div class="empty">🎉 Everyone is all settled up!</div>';

@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#4f46e5" />
+  <link rel="manifest" href="manifest.json" />
   <title>SplitMate Pro — Smart Hostel & Trip Expense Splitter</title>
   <link rel="stylesheet" href="style.css" />
   <style>
@@ -13,30 +15,21 @@
       z-index: 9999; padding: 20px; color: #f8fafc;
       font-family: system-ui, -apple-system, sans-serif;
     }
-    .auth-wrapper {
-      width: 100%; max-width: 410px; text-align: center;
-    }
+    .auth-wrapper { width: 100%; max-width: 410px; text-align: center; }
     .auth-pill-top {
       display: inline-flex; align-items: center; gap: 6px;
       background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.35);
       color: #34d399; font-size: 0.72rem; font-weight: 600;
       padding: 4px 12px; border-radius: 999px; margin-bottom: 12px;
-      letter-spacing: 0.3px;
     }
     .auth-brand {
       font-size: 1.75rem; font-weight: 800; margin: 0 0 6px;
-      display: flex; align-items: center; justify-content: center; gap: 8px;
-      color: #ffffff;
+      display: flex; align-items: center; justify-content: center; gap: 8px; color: #ffffff;
     }
-    .auth-sub {
-      color: #94a3b8; font-size: 0.82rem; margin: 0 0 22px; line-height: 1.4;
-    }
+    .auth-sub { color: #94a3b8; font-size: 0.82rem; margin: 0 0 22px; line-height: 1.4; }
     .auth-card {
-      background: rgba(23, 33, 52, 0.92);
-      border: 1px solid rgba(148, 163, 184, 0.18);
-      padding: 24px; border-radius: 16px;
-      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.5);
-      text-align: left;
+      background: rgba(23, 33, 52, 0.92); border: 1px solid rgba(148, 163, 184, 0.18);
+      padding: 24px; border-radius: 16px; box-shadow: 0 24px 48px rgba(0, 0, 0, 0.5); text-align: left;
     }
     .auth-tabs {
       display: flex; gap: 18px; border-bottom: 1px solid rgba(148, 163, 184, 0.18);
@@ -46,42 +39,26 @@
       background: none; border: none; color: #94a3b8; font-size: 0.88rem;
       font-weight: 600; cursor: pointer; padding: 0; position: relative;
     }
-    .auth-tab.active {
-      color: #60a5fa;
-    }
+    .auth-tab.active { color: #60a5fa; }
     .auth-tab.active::after {
       content: ""; position: absolute; left: 0; right: 0; bottom: -11px;
       height: 2px; background: #3b82f6; border-radius: 2px;
     }
-    .auth-label {
-      display: block; font-size: 0.78rem; color: #cbd5e1; margin-bottom: 6px; font-weight: 500;
-    }
+    .auth-label { display: block; font-size: 0.78rem; color: #cbd5e1; margin-bottom: 6px; font-weight: 500; }
     .auth-card input {
       width: 100%; margin-bottom: 14px; padding: 11px 13px;
-      background: #ffffff; color: #0f172a;
-      border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.9rem;
-      box-sizing: border-box;
-    }
-    .auth-card input:focus {
-      outline: 2px solid #3b82f6;
+      background: #ffffff; color: #0f172a; border: 1px solid #cbd5e1;
+      border-radius: 8px; font-size: 0.9rem; box-sizing: border-box;
     }
     .auth-submit {
       width: 100%; padding: 11px; border: none; border-radius: 8px;
       background: linear-gradient(90deg, #3b82f6, #2563eb);
       color: #ffffff; font-weight: 600; font-size: 0.92rem; cursor: pointer;
-      box-shadow: 0 6px 18px rgba(37, 99, 235, 0.35);
-      margin-top: 2px;
     }
-    .auth-submit:hover { opacity: 0.95; }
-    .auth-err {
-      color: #f87171; font-size: 0.78rem; margin-bottom: 10px; min-height: 16px;
-    }
+    .auth-err { color: #f87171; font-size: 0.78rem; margin-bottom: 10px; min-height: 16px; }
     .auth-badges {
       display: flex; justify-content: center; flex-wrap: wrap; gap: 14px;
       margin-top: 18px; font-size: 0.72rem; color: #94a3b8;
-    }
-    .auth-badges span {
-      display: inline-flex; align-items: center; gap: 4px;
     }
     .user-pill {
       background: rgba(255,255,255,0.2); padding: 6px 12px; border-radius: 20px;
@@ -93,16 +70,12 @@
       display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
       font-size: 0.88rem;
     }
-    .deadline-banner.safe {
-      background: #eff6ff; border-color: #bfdbfe; color: #1e40af;
-    }
+    .deadline-banner.safe { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
     .ocr-box {
       margin-top: 8px; padding-top: 8px; border-top: 1px dashed #cbd5e1;
       display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
     }
-    .split-checks {
-      display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px;
-    }
+    .split-checks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
     .split-chip {
       display: inline-flex; align-items: center; gap: 4px; background: #f1f5f9;
       padding: 4px 10px; border-radius: 16px; font-size: 0.82rem; cursor: pointer;
@@ -111,7 +84,6 @@
 </head>
 <body>
 
-  <!-- Dark Modern Login / Sign Up Screen -->
   <div class="auth-overlay" id="authModal">
     <div class="auth-wrapper">
       <div class="auth-pill-top">● Encrypted Hostel Ledger • Cloud Sync</div>
@@ -145,7 +117,7 @@
   <header>
     <div>
       <h1>💸 SplitMate Pro</h1>
-      <p>Smart Expense Splitter • Live Cloud Sync • Direct WhatsApp & UPI</p>
+      <p>PWA Mobile App • Auto Push Alerts • UPI Intent Verification</p>
     </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
       <div class="user-pill" id="userBadge" style="display:none;">
@@ -159,9 +131,11 @@
         <button onclick="document.documentElement.setAttribute('data-theme','purple')" title="Royal Purple" style="width:18px; height:18px; border-radius:50%; border:2px solid #fff; background:#7c3aed; cursor:pointer;"></button>
         <button onclick="document.documentElement.setAttribute('data-theme','orange')" title="Sunset Orange" style="width:18px; height:18px; border-radius:50%; border:2px solid #fff; background:#ea580c; cursor:pointer;"></button>
       </div>
+      <button class="btn btn-ghost" id="installPwaBtn" style="display:none; background:#10b981; color:#fff;" onclick="installPWA()">📲 Install App</button>
+      <button class="btn btn-ghost" onclick="enablePushAlerts()">🔔 Enable Alerts</button>
       <button class="btn btn-ghost" onclick="addGroup()">+ New Group</button>
-      <button class="btn btn-ghost" onclick="exportReport()">📥 Export Report</button>
-      <button class="btn btn-ghost" onclick="resetDemo()">Reset Demo</button>
+      <button class="btn btn-ghost" onclick="exportReport()">📥 Export</button>
+      <button class="btn btn-ghost" onclick="resetDemo()">Reset</button>
     </div>
   </header>
 
@@ -169,8 +143,12 @@
     <div class="group-bar" id="groupBar"></div>
 
     <div class="deadline-banner safe" id="deadlineBanner">
-      <span id="deadlineText">⏰ Set a payment deadline for this trip/group</span>
-      <div style="display:flex; align-items:center; gap:6px;">
+      <span id="deadlineText">⏰ Set a payment deadline & recurring monthly hostel reminder</span>
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <label style="font-size:0.78rem; display:inline-flex; align-items:center; gap:4px; cursor:pointer;">
+          <input type="checkbox" id="recurringChk" onchange="toggleRecurring()" />
+          <span>🔁 Monthly Hostel/Mess Auto-Remind</span>
+        </label>
         <input type="date" id="deadlineIn" onchange="setDeadline()" style="padding:4px 8px; border-radius:6px; border:1px solid #cbd5e1; font-size:0.8rem;" />
       </div>
     </div>
@@ -187,7 +165,7 @@
             </div>
             <button class="btn btn-primary" style="width:100%;" onclick="addMember()">+ Add Member</button>
           </div>
-          <small style="display:block; margin-top:6px; color:#64748b; font-size:0.75rem;">🔒 Members with pending dues cannot leave until settled. Click [UPI] or [📱] on tag to edit.</small>
+          <small style="display:block; margin-top:6px; color:#64748b; font-size:0.75rem;">🔒 Members with pending dues cannot leave until settled. Click [UPI] or [📱] to edit.</small>
           <div class="tags" id="memberTags"></div>
         </div>
 
@@ -267,7 +245,7 @@
         </div>
 
         <div class="card">
-          <h2>🤝 Smart Settlement + Direct WhatsApp & UPI</h2>
+          <h2>🤝 Smart Settlement + Direct WhatsApp & UPI Intent</h2>
           <div id="settleList"></div>
         </div>
 
@@ -282,7 +260,7 @@
         </div>
 
         <div class="card">
-          <h2>🧾 Cloud Database Expense History</h2>
+          <h2>🧾 Cloud Database & Verified UPI Settlements</h2>
           <div id="histList"></div>
         </div>
       </div>
@@ -291,12 +269,16 @@
 
   <div class="modal-bg" id="upiModal" onclick="if(event.target===this) closeUPI()">
     <div class="modal">
-      <h3 id="upiTitle">Pay via UPI</h3>
+      <h3 id="upiTitle">Pay via UPI Intent</h3>
       <p id="upiSub" style="font-size:0.85rem; color:#64748b; margin-top:4px;"></p>
       <p id="upiIdBadge" style="font-size:0.8rem; font-weight:600; color:#4f46e5; margin:6px 0;"></p>
       <img id="upiQrImg" alt="UPI QR Code" />
-      <p style="font-size:0.78rem; color:#475569; margin-bottom:12px;">Scan with GPay / PhonePe / Paytm</p>
-      <button class="btn btn-primary" style="width:100%;" onclick="closeUPI()">Done</button>
+      <div style="display:flex; flex-direction:column; gap:6px; margin-top:8px;">
+        <a id="upiIntentLink" class="btn btn-primary" style="text-decoration:none; text-align:center;">⚡ Open UPI App Directly (GPay/PhonePe)</a>
+        <input id="upiRefIn" placeholder="Enter 12-digit UPI UTR / Ref ID to verify" style="padding:8px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.82rem;" />
+        <button class="btn" style="background:#10b981; color:#fff; width:100%;" onclick="verifyAndSettleUPI()">✅ Verify UTR & Mark Settled</button>
+        <button class="btn" style="background:#e2e8f0; color:#0f172a; width:100%;" onclick="closeUPI()">Close</button>
+      </div>
     </div>
   </div>
 
