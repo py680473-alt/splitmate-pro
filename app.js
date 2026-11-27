@@ -87,11 +87,9 @@ auth.onAuthStateChanged(async user => {
 
   if (user) {
     $('authModal').style.display = 'none';
-    $('userBadge').style.display = 'flex';
-    $('userEmailText').textContent = '👤 ' + user.email;
+    $('userBadge').style.display = 'flex';$('userEmailText').textContent = '👤 ' + user.email;
 
     const docRef = firestore.collection('users').doc(user.uid);
-    // Real-time live listener (onSnapshot)
     unsubscribeSync = docRef.onSnapshot(async snap => {
       if (snap.exists && snap.data().db) {
         db = snap.data().db;
@@ -106,8 +104,7 @@ auth.onAuthStateChanged(async user => {
       render();
     });
   } else {
-    $('authModal').style.display = 'flex';
-    $('userBadge').style.display = 'none';
+    $('authModal').style.display = 'flex';$('userBadge').style.display = 'none';
   }
 });
 
@@ -159,8 +156,7 @@ function addMember() {
   if (upi) {
     g.upiIds[name] = upi;
   }
-  $('memberIn').value = '';
-  $('memberUpiIn').value = '';
+  $('memberIn').value = '';$('memberUpiIn').value = '';
   saveDB();
 }
 
@@ -189,7 +185,6 @@ function removeMember(name) {
   const g = activeGroup();
   if (g.members.length <= 2) return alert('Minimum 2 members required in a group.');
 
-  // Feature: Do not allow a friend to leave before clearing all expenses
   const bal = getMemberBalances(g);
   const net = Math.round(bal[name] || 0);
   if (net !== 0) {
@@ -210,8 +205,7 @@ async function scanReceiptOCR(event) {
   try {
     const result = await Tesseract.recognize(file, 'eng');
     const text = result.data.text.replace(/\n+/g, ', ').trim();
-    $('billTextIn').value = text.slice(0, 140);
-    $('ocrStatus').textContent = '✅ Scanned! Click Auto-Fill or edit text.';
+    $('billTextIn').value = text.slice(0, 140);$('ocrStatus').textContent = '✅ Scanned! Click Auto-Fill or edit text.';
   } catch (err) {
     console.error(err);
     $('ocrStatus').textContent = '❌ Could not read image clearly.';
@@ -287,8 +281,7 @@ function autoFillBill() {
 }
 
 function toggleCustom() {
-  const isCustom = $('splitMode').value === 'custom';
-  $('customBox').style.display = isCustom ? 'block' : 'none';
+  const isCustom = $('splitMode').value === 'custom';$('customBox').style.display = isCustom ? 'block' : 'none';
   $('selectiveBox').style.display = isCustom ? 'none' : 'block';
   if (isCustom) {
     $('customBox').innerHTML = activeGroup().members.map(m =>
@@ -333,8 +326,7 @@ function addExpense() {
   });
 
   $('titleIn').value = '';
-  $('amountIn').value = '';
-  $('splitMode').value = 'equal';
+  $('amountIn').value = '';$('splitMode').value = 'equal';
   toggleCustom();
   saveDB();
 }
@@ -365,6 +357,15 @@ function calculateSettlements(balances) {
     if (creditors[j].amt < 0.5) j++;
   }
   return tx;
+}
+
+/* === WHATSAPP PAYMENT REMINDER NOTIFICATION === */
+function sendReminder(from, to, amt) {
+  const g = activeGroup();
+  const receiverUpi = g.upiIds[to] || '9142543943@fam';
+  const dueText = g.deadline ? ` (Deadline: ${g.deadline})` : '';
+  const msg = `💸 *SplitMate Pro Payment Reminder*\n\nHi *${from}*, your pending share for *${g.name}* is *₹${amt}*, payable to *${to}*${dueText}.\n\nPay via UPI ID: \`${receiverUpi}\`\nLive App: https://py680473-alt.github.io/splitmate-pro/`;
+  window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
 }
 
 function openUPI(from, to, amt) {
@@ -400,17 +401,16 @@ function exportReport() {
 function render() {
   const g = activeGroup();
   const sampleAmt = g.expenses.length ? g.expenses[g.expenses.length - 1].amount : 500;
-  if ($('titleIn')) $('titleIn').placeholder = `e.g. Hotel, Food, Cab (${g.name})`;
-  if ($('billTextIn')) $('billTextIn').placeholder = `e.g. "Hotel 4000, Food ${sampleAmt}, Cab 800"`;
+  if ($('titleIn'))$('titleIn').placeholder = `e.g. Hotel, Food, Cab (${g.name})`;
+  if ($('billTextIn'))$('billTextIn').placeholder = `e.g. "Hotel 4000, Food ${sampleAmt}, Cab 800"`;
 
-  // Deadline Banner Notification
   $('deadlineIn').value = g.deadline || '';
   const banner = $('deadlineBanner');
   if (g.deadline) {
     const today = new Date().toISOString().split('T')[0];
     if (today > g.deadline) {
       banner.className = 'deadline-banner';
-      $('deadlineText').innerHTML = `🚨 <b>OVERDUE ALERT:</b> Payment deadline (${g.deadline}) has passed! Clear dues immediately.`;
+      $('deadlineText').innerHTML = `🚨 <b>OVERDUE ALERT:</b> Payment deadline (${g.deadline}) has passed! Send reminders immediately.`;
     } else if (today === g.deadline) {
       banner.className = 'deadline-banner';
       $('deadlineText').innerHTML = `⚠️ <b>DUE TODAY:</b> Final settlement deadline is today (${g.deadline})!`;
@@ -452,8 +452,7 @@ function render() {
     cats[e.cat] = (cats[e.cat] || 0) + e.amount;
   }
 
-  $('statTotal').textContent = '₹' + Math.round(total);
-  $('statAvg').textContent = '₹' + (g.members.length ? Math.round(total / g.members.length) : 0);
+  $('statTotal').textContent = '₹' + Math.round(total);$('statAvg').textContent = '₹' + (g.members.length ? Math.round(total / g.members.length) : 0);
   $('statCount').textContent = g.expenses.length;
 
   const settlements = calculateSettlements(bal);
@@ -461,8 +460,9 @@ function render() {
     ? settlements.map(s => `
         <div class="settle-box">
           <span><b>${s.from}</b> pays <b>${s.to}</b></span>
-          <div style="display:flex; align-items:center; gap:8px;">
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
             <span class="pos">₹${s.amt}</span>
+            <button class="btn" style="background:#25d366; color:#fff; padding:4px 8px; font-size:0.75rem;" onclick="sendReminder('${s.from}','${s.to}',${s.amt})">💬 Remind</button>
             <button class="btn btn-upi" onclick="openUPI('${s.from}','${s.to}',${s.amt})">UPI QR</button>
           </div>
         </div>`).join('')
@@ -481,11 +481,4 @@ function render() {
       }).join('')
     : '<div class="empty">No expenses yet.</div>';
 
-  $('histList').innerHTML = g.expenses.length
-    ? g.expenses.map(e => `
-        <div class="item">
-          <div><b>${e.title}</b> <span class="badge">${e.cat}</span><div style="font-size:0.78rem;color:#64748b;">Paid by ${e.payer} • ${e.date || 'Saved'}</div></div>
-          <div style="display:flex;align-items:center;gap:8px;"><b>₹${e.amount}</b><button class="btn btn-del" onclick="delExpense(${e.id})">×</button></div>
-        </div>`).join('')
-    : '<div class="empty">No records in database.</div>';
-}
+  $('histList').innerHTML
