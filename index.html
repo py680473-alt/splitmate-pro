@@ -14,6 +14,13 @@
       <p>Smart Expense Splitter • UPI QR Pay • Auto Bill Reader</p>
     </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <div style="display:flex; align-items:center; gap:6px; background:rgba(255,255,255,0.18); padding:4px 10px; border-radius:20px; margin-right:4px;">
+        <button onclick="document.documentElement.removeAttribute('data-theme')" title="Indigo" style="width:18px; height:18px; border-radius:50%; border:2px solid #fff; background:#4f46e5; cursor:pointer;"></button>
+        <button onclick="document.documentElement.setAttribute('data-theme','dark')" title="Dark Mode" style="width:18px; height:18px; border-radius:50%; border:2px solid #fff; background:#0f172a; cursor:pointer;"></button>
+        <button onclick="document.documentElement.setAttribute('data-theme','green')" title="Emerald Green" style="width:18px; height:18px; border-radius:50%; border:2px solid #fff; background:#059669; cursor:pointer;"></button>
+        <button onclick="document.documentElement.setAttribute('data-theme','purple')" title="Royal Purple" style="width:18px; height:18px; border-radius:50%; border:2px solid #fff; background:#7c3aed; cursor:pointer;"></button>
+        <button onclick="document.documentElement.setAttribute('data-theme','orange')" title="Sunset Orange" style="width:18px; height:18px; border-radius:50%; border:2px solid #fff; background:#ea580c; cursor:pointer;"></button>
+      </div>
       <button class="btn btn-ghost" onclick="addGroup()">+ New Group</button>
       <button class="btn btn-ghost" onclick="exportReport()">📥 Export Report</button>
       <button class="btn btn-ghost" onclick="resetDemo()">Reset Demo</button>
