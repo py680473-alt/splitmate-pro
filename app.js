@@ -1,4 +1,19 @@
-/* === EASY EDIT ZONE 1: Default Demo Groups & Members === */
+/* === FIREBASE CONFIGURATION === */
+const firebaseConfig = {
+  apiKey: "AIzaSyDHEOKdUzPS-mR9qh7IRt7sANiRKHhnQgQ",
+  authDomain: "splitmate-pro-ddae0.firebaseapp.com",
+  projectId: "splitmate-pro-ddae0",
+  storageBucket: "splitmate-pro-ddae0.firebasestorage.app",
+  messagingSenderId: "183313988041",
+  appId: "1:183313988041:web:40d14bb9915a91762d5018",
+  measurementId: "G-R7CPNG32PJ"
+};
+
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const firestore = firebase.firestore();
+
+/* === Default Demo Groups & Members === */
 const SEED_DB = {
   active: 'g1',
   groups: [
@@ -23,15 +38,78 @@ const SEED_DB = {
   ]
 };
 
-const DB_KEY = 'splitmate_pro_db_v1';
-let db = JSON.parse(localStorage.getItem(DB_KEY)) || structuredClone(SEED_DB);
+let currentUser = null;
+let db = structuredClone(SEED_DB);
 
 const $ = id => document.getElementById(id);
 const activeGroup = () => db.groups.find(g => g.id === db.active) || db.groups[0];
 
-function saveDB() {
-  localStorage.setItem(DB_KEY, JSON.stringify(db));
+/* === AUTHENTICATION (LOGIN / SIGNUP / LOGOUT) === */
+async function handleAuth(mode) {
+  const email = $('authEmail').value.trim();
+  const pass = $('authPass').value;
+  $('authErr').textContent = '';
+
+  if (!email || pass.length < 6) {
+    $('authErr').textContent = 'Enter valid email and 6+ character password.';
+    return;
+  }
+
+  try {
+    if (mode === 'signup') {
+      await auth.createUserWithEmailAndPassword(email, pass);
+    } else {
+      await auth.signInWithEmailAndPassword(email, pass);
+    }
+  } catch (err) {
+    $('authErr').textContent = err.message.replace('Firebase:', '').trim();
+  }
+}
+
+function logoutUser() {
+  auth.signOut();
+}
+
+auth.onAuthStateChanged(async user => {
+  currentUser = user;
+  if (user) {
+    $('authModal').style.display = 'none';
+    $('userBadge').style.display = 'flex';
+    $('userEmailText').textContent = '👤 ' + user.email;
+
+    try {
+      const docRef = firestore.collection('users').doc(user.uid);
+      const snap = await docRef.get();
+      if (snap.exists && snap.data().db) {
+        db = snap.data().db;
+      } else {
+        db = structuredClone(SEED_DB);
+        await docRef.set({ db, email: user.email });
+      }
+    } catch (e) {
+      console.warn('Firestore fallback to local:', e);
+    }
+    render();
+  } else {
+    $('authModal').style.display = 'flex';
+    $('userBadge').style.display = 'none';
+  }
+});
+
+/* === SAVE TO CLOUD DATABASE === */
+async function saveDB() {
   render();
+  if (currentUser) {
+    try {
+      await firestore.collection('users').doc(currentUser.uid).set({
+        db,
+        email: currentUser.email,
+        updatedAt: new Date().toISOString()
+      });
+    } catch (e) {
+      console.error('Cloud save error:', e);
+    }
+  }
 }
 
 function resetDemo() {
@@ -244,5 +322,3 @@ function render() {
         </div>`).join('')
     : '<div class="empty">No records in database.</div>';
 }
-
-render();
