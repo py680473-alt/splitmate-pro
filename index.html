@@ -7,17 +7,82 @@
   <link rel="stylesheet" href="style.css" />
   <style>
     .auth-overlay {
-      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.88);
-      display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 16px;
+      position: fixed; inset: 0;
+      background: radial-gradient(circle at top, #17253b 0%, #0b1322 65%, #070d17 100%);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 9999; padding: 20px; color: #f8fafc;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    .auth-wrapper {
+      width: 100%; max-width: 410px; text-align: center;
+    }
+    .auth-pill-top {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #34d399; font-size: 0.72rem; font-weight: 600;
+      padding: 4px 12px; border-radius: 999px; margin-bottom: 12px;
+      letter-spacing: 0.3px;
+    }
+    .auth-brand {
+      font-size: 1.75rem; font-weight: 800; margin: 0 0 6px;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      color: #ffffff;
+    }
+    .auth-sub {
+      color: #94a3b8; font-size: 0.82rem; margin: 0 0 22px; line-height: 1.4;
     }
     .auth-card {
-      background: #fff; color: #0f172a; padding: 28px; border-radius: 16px;
-      width: 100%; max-width: 380px; box-shadow: 0 20px 40px rgba(0,0,0,0.35);
+      background: rgba(23, 33, 52, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      padding: 24px; border-radius: 16px;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.5);
+      text-align: left;
     }
-    .auth-card h2 { margin: 0 0 6px; font-size: 1.4rem; }
-    .auth-card p { margin: 0 0 18px; font-size: 0.85rem; color: #64748b; }
-    .auth-card input { width: 100%; margin-bottom: 12px; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; }
-    .auth-err { color: #dc2626; font-size: 0.8rem; margin-bottom: 10px; min-height: 18px; }
+    .auth-tabs {
+      display: flex; gap: 18px; border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+      margin-bottom: 18px; padding-bottom: 10px;
+    }
+    .auth-tab {
+      background: none; border: none; color: #94a3b8; font-size: 0.88rem;
+      font-weight: 600; cursor: pointer; padding: 0; position: relative;
+    }
+    .auth-tab.active {
+      color: #60a5fa;
+    }
+    .auth-tab.active::after {
+      content: ""; position: absolute; left: 0; right: 0; bottom: -11px;
+      height: 2px; background: #3b82f6; border-radius: 2px;
+    }
+    .auth-label {
+      display: block; font-size: 0.78rem; color: #cbd5e1; margin-bottom: 6px; font-weight: 500;
+    }
+    .auth-card input {
+      width: 100%; margin-bottom: 14px; padding: 11px 13px;
+      background: #ffffff; color: #0f172a;
+      border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.9rem;
+      box-sizing: border-box;
+    }
+    .auth-card input:focus {
+      outline: 2px solid #3b82f6;
+    }
+    .auth-submit {
+      width: 100%; padding: 11px; border: none; border-radius: 8px;
+      background: linear-gradient(90deg, #3b82f6, #2563eb);
+      color: #ffffff; font-weight: 600; font-size: 0.92rem; cursor: pointer;
+      box-shadow: 0 6px 18px rgba(37, 99, 235, 0.35);
+      margin-top: 2px;
+    }
+    .auth-submit:hover { opacity: 0.95; }
+    .auth-err {
+      color: #f87171; font-size: 0.78rem; margin-bottom: 10px; min-height: 16px;
+    }
+    .auth-badges {
+      display: flex; justify-content: center; flex-wrap: wrap; gap: 14px;
+      margin-top: 18px; font-size: 0.72rem; color: #94a3b8;
+    }
+    .auth-badges span {
+      display: inline-flex; align-items: center; gap: 4px;
+    }
     .user-pill {
       background: rgba(255,255,255,0.2); padding: 6px 12px; border-radius: 20px;
       font-size: 0.8rem; display: flex; align-items: center; gap: 8px;
@@ -46,17 +111,33 @@
 </head>
 <body>
 
-  <!-- Login / Sign Up Screen -->
+  <!-- Dark Modern Login / Sign Up Screen -->
   <div class="auth-overlay" id="authModal">
-    <div class="auth-card">
-      <h2>💸 SplitMate Pro</h2>
-      <p>Sign in with your User ID to sync your hostel & trip expenses on Cloud Database</p>
-      <input id="authEmail" type="email" placeholder="Enter Email ID (e.g. piyush@rit.edu)" />
-      <input id="authPass" type="password" placeholder="Enter Password (min 6 chars)" onkeydown="if(event.key==='Enter') handleAuth('login')" />
-      <div class="auth-err" id="authErr"></div>
-      <div style="display:flex; gap:8px;">
-        <button class="btn btn-primary" style="flex:1;" onclick="handleAuth('login')">Login</button>
-        <button class="btn" style="flex:1; background:#e2e8f0; color:#0f172a;" onclick="handleAuth('signup')">Create Account</button>
+    <div class="auth-wrapper">
+      <div class="auth-pill-top">● Encrypted Hostel Ledger • Cloud Sync</div>
+      <h2 class="auth-brand">💸 Smart Expense Splitter</h2>
+      <p class="auth-sub">Split group trips & hostel bills fairly • Minimum-transfer UPI settlements</p>
+
+      <div class="auth-card">
+        <div class="auth-tabs">
+          <button type="button" class="auth-tab active" id="tabLogin" onclick="switchAuthTab('login')">🔑 Sign In</button>
+          <button type="button" class="auth-tab" id="tabSignup" onclick="switchAuthTab('signup')">✨ Create Account</button>
+        </div>
+
+        <label class="auth-label" for="authEmail">Username / Email ID</label>
+        <input id="authEmail" type="email" placeholder="e.g. piyush@rit.edu" />
+
+        <label class="auth-label" for="authPass">Password</label>
+        <input id="authPass" type="password" placeholder="Enter password (min 6 chars)" onkeydown="if(event.key==='Enter') handleAuth()" />
+
+        <div class="auth-err" id="authErr"></div>
+        <button type="button" class="auth-submit" id="authSubmitBtn" onclick="handleAuth()">Sign In to Workspace →</button>
+      </div>
+
+      <div class="auth-badges">
+        <span>🔒 AES-256 Encrypted</span>
+        <span>⚡ Zero-Friction UPI</span>
+        <span>💬 WhatsApp Alerts</span>
       </div>
     </div>
   </div>
@@ -87,7 +168,6 @@
   <div class="wrap">
     <div class="group-bar" id="groupBar"></div>
 
-    <!-- Payment Deadline & Notification Banner -->
     <div class="deadline-banner safe" id="deadlineBanner">
       <span id="deadlineText">⏰ Set a payment deadline for this trip/group</span>
       <div style="display:flex; align-items:center; gap:6px;">
@@ -220,10 +300,7 @@
     </div>
   </div>
 
-  <!-- Tesseract OCR Library for Receipt Scanning -->
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-
-  <!-- Firebase SDKs -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
