@@ -22,6 +22,26 @@
       background: rgba(255,255,255,0.2); padding: 6px 12px; border-radius: 20px;
       font-size: 0.8rem; display: flex; align-items: center; gap: 8px;
     }
+    .deadline-banner {
+      background: #fef2f2; border: 1px solid #fecaca; color: #991b1b;
+      padding: 10px 14px; border-radius: 10px; margin-bottom: 14px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+      font-size: 0.88rem;
+    }
+    .deadline-banner.safe {
+      background: #eff6ff; border-color: #bfdbfe; color: #1e40af;
+    }
+    .ocr-box {
+      margin-top: 8px; padding-top: 8px; border-top: 1px dashed #cbd5e1;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .split-checks {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px;
+    }
+    .split-chip {
+      display: inline-flex; align-items: center; gap: 4px; background: #f1f5f9;
+      padding: 4px 10px; border-radius: 16px; font-size: 0.82rem; cursor: pointer;
+    }
   </style>
 </head>
 <body>
@@ -44,7 +64,7 @@
   <header>
     <div>
       <h1>💸 SplitMate Pro</h1>
-      <p>Smart Expense Splitter • Cloud Sync • UPI QR Pay</p>
+      <p>Smart Expense Splitter • Live Cloud Sync • Individual UPI QR</p>
     </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
       <div class="user-pill" id="userBadge" style="display:none;">
@@ -67,14 +87,26 @@
   <div class="wrap">
     <div class="group-bar" id="groupBar"></div>
 
+    <!-- Payment Deadline & Notification Banner -->
+    <div class="deadline-banner safe" id="deadlineBanner">
+      <span id="deadlineText">⏰ Set a payment deadline for this trip/group</span>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <input type="date" id="deadlineIn" onchange="setDeadline()" style="padding:4px 8px; border-radius:6px; border:1px solid #cbd5e1; font-size:0.8rem;" />
+      </div>
+    </div>
+
     <div class="grid">
       <div>
         <div class="card">
-          <h2>👥 Group Members</h2>
-          <div style="display:flex; gap:8px;">
-            <input id="memberIn" placeholder="Enter roommate/friend name..." onkeydown="if(event.key==='Enter') addMember()" />
-            <button class="btn btn-primary" onclick="addMember()">Add</button>
+          <h2>👥 Group Members & Individual UPI</h2>
+          <div style="display:flex; flex-direction:column; gap:6px;">
+            <div style="display:flex; gap:6px;">
+              <input id="memberIn" placeholder="Member name (e.g. Sayan)..." onkeydown="if(event.key==='Enter') addMember()" />
+              <input id="memberUpiIn" placeholder="UPI ID (e.g. sayan@okicici)" onkeydown="if(event.key==='Enter') addMember()" />
+            </div>
+            <button class="btn btn-primary" style="width:100%;" onclick="addMember()">+ Add Member with UPI</button>
           </div>
+          <small style="display:block; margin-top:6px; color:#64748b; font-size:0.75rem;">🔒 Members with pending dues cannot leave until settled.</small>
           <div class="tags" id="memberTags"></div>
         </div>
 
@@ -82,10 +114,15 @@
           <h2>➕ Add New Expense</h2>
 
           <div class="smart-scanner">
-            <small>✨ Smart Bill / Payment Text Auto-Fill</small>
-            <div style="display:flex; gap:6px;">
-              <input id="billTextIn" placeholder='Paste e.g. "Paid 2500 for Goa Trip Hotel"' />
+            <small>✨ Smart Bill Auto-Fill & Receipt OCR Scan</small>
+            <div style="display:flex; gap:6px; margin-top:4px;">
+              <input id="billTextIn" placeholder='e.g. "Hotel 4000, Food 1200, Cab 800"' />
               <button class="btn btn-primary" onclick="autoFillBill()">Auto-Fill</button>
+            </div>
+            <div class="ocr-box">
+              <label for="ocrFileIn" class="btn" style="background:#e2e8f0; color:#0f172a; font-size:0.78rem; padding:5px 10px; cursor:pointer;">📷 Scan Receipt (OCR)</label>
+              <input type="file" id="ocrFileIn" accept="image/*" style="display:none;" onchange="scanReceiptOCR(event)" />
+              <span id="ocrStatus" style="font-size:0.75rem; color:#475569;">Upload bill photo to auto-extract</span>
             </div>
           </div>
 
@@ -119,13 +156,25 @@
             <div class="field">
               <label>Split Mode</label>
               <select id="splitMode" onchange="toggleCustom()">
-                <option value="equal">Equal Split</option>
-                <option value="custom">Custom Split</option>
+                <option value="equal">Selective Equal Split</option>
+                <option value="custom">Custom Exact Amounts</option>
               </select>
             </div>
           </div>
 
+          <!-- Who is splitting (for "pays but didn't eat") -->
+          <div class="field" id="selectiveBox">
+            <label style="font-size:0.8rem;">Who shares this expense? (Uncheck if someone paid but didn't use)</label>
+            <div class="split-checks" id="splitChecks"></div>
+          </div>
+
           <div class="custom-box" id="customBox"></div>
+
+          <label style="display:flex; align-items:center; gap:6px; font-size:0.82rem; margin:8px 0 12px; cursor:pointer;">
+            <input type="checkbox" id="roundOffChk" checked />
+            <span>Round off split amounts to nearest ₹1</span>
+          </label>
+
           <button class="btn btn-primary" style="width:100%;" onclick="addExpense()">Save to Cloud Database</button>
         </div>
       </div>
@@ -138,7 +187,7 @@
         </div>
 
         <div class="card">
-          <h2>🤝 Smart Settlement + Instant UPI QR</h2>
+          <h2>🤝 Smart Settlement + Individual UPI QR</h2>
           <div id="settleList"></div>
         </div>
 
@@ -164,16 +213,20 @@
     <div class="modal">
       <h3 id="upiTitle">Pay via UPI</h3>
       <p id="upiSub" style="font-size:0.85rem; color:#64748b; margin-top:4px;"></p>
+      <p id="upiIdBadge" style="font-size:0.8rem; font-weight:600; color:#4f46e5; margin:6px 0;"></p>
       <img id="upiQrImg" alt="UPI QR Code" />
       <p style="font-size:0.78rem; color:#475569; margin-bottom:12px;">Scan with GPay / PhonePe / Paytm</p>
       <button class="btn btn-primary" style="width:100%;" onclick="closeUPI()">Done</button>
     </div>
   </div>
 
+  <!-- Tesseract OCR Library for Receipt Scanning -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
   <!-- Firebase SDKs -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-  <script src="app.js?v=6"></script>
+  <script src="app.js"></script>
 </body>
 </html>
