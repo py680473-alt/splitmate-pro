@@ -124,6 +124,10 @@
         <span id="userEmailText"></span>
         <button onclick="logoutUser()" style="background:#ef4444; color:#fff; border:none; border-radius:12px; padding:2px 8px; cursor:pointer; font-size:0.75rem;">Logout</button>
       </div>
+      <button onclick="openLiveSyncModal()" id="liveSyncHeaderBtn" style="background:rgba(255,255,255,0.18); border:1px solid rgba(255,255,255,0.35); color:#ffffff; padding:6px 12px; border-radius:999px; font-weight:700; font-size:12px; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+          <span id="liveSyncDot" style="width:8px; height:8px; border-radius:50%; background:#94a3b8;"></span>
+          🔗 Live Sync
+        </button>
       <div style="display:flex; align-items:center; gap:6px; background:rgba(255,255,255,0.18); padding:4px 10px; border-radius:20px; margin-right:4px;">
         <button onclick="document.documentElement.removeAttribute('data-theme')" title="Indigo" style="width:18px; height:18px; border-radius:50%; border:2px solid #fff; background:#4f46e5; cursor:pointer;"></button>
         <button onclick="document.documentElement.setAttribute('data-theme','dark')" title="Dark Mode" style="width:18px; height:18px; border-radius:50%; border:2px solid #fff; background:#0f172a; cursor:pointer;"></button>
@@ -319,6 +323,44 @@
     </div>
   </div>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <div id="liveSyncModal" onclick="if(event.target===this)closeLiveSyncModal()" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.65); z-index:9999; align-items:center; justify-content:center; padding:16px;">
+    <div style="background:#ffffff; width:100%; max-width:460px; border-radius:18px; padding:22px; box-shadow:0 20px 40px rgba(0,0,0,0.25); color:#0f172a;">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:16px;">
+        <div style="display:flex; gap:10px; align-items:flex-start;">
+          <span style="font-size:20px;">🔗</span>
+          <div>
+            <h2 style="margin:0; font-size:17px; color:#0f172a;">Real-Time Friend Sync & Room Code</h2>
+            <p style="margin:4px 0 0; font-size:12px; color:#64748b; line-height:1.4;">Share a Room Code with your friends so every expense & settlement updates live on everyone's screen.</p>
+          </div>
+        </div>
+        <button onclick="closeLiveSyncModal()" style="background:none; border:none; font-size:18px; cursor:pointer; color:#64748b;">✕</button>
+      </div>
+
+      <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:10px 14px; display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <span style="font-size:11px; font-weight:700; color:#64748b; letter-spacing:0.5px;">SYNC CONNECTION STATUS</span>
+        <span id="syncStatusPill" style="background:#e2e8f0; color:#334155; font-size:11px; font-weight:700; padding:4px 10px; border-radius:999px;">Local Device Only</span>
+      </div>
+
+      <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:12px; padding:14px; margin-bottom:14px;">
+        <div style="font-weight:700; font-size:14px; color:#1e3a8a; margin-bottom:4px;">1. Share Your Current Group Live with Friends</div>
+        <p style="margin:0 0 12px; font-size:12px; color:#475569; line-height:1.4;">Generates a unique 6-character Room Code for <b id="syncGroupName">current group</b> and pushes live updates whenever anyone adds a bill or marks a payment settled.</p>
+        <button onclick="startLiveRoom()" style="width:100%; background:#2563eb; color:#fff; border:none; padding:11px; border-radius:10px; font-weight:700; font-size:13px; cursor:pointer;">🚀 Start Live Room & Generate Invite Code</button>
+        <div id="generatedRoomBox" style="display:none; margin-top:10px; background:#fff; border:1px dashed #2563eb; border-radius:8px; padding:8px 12px; text-align:center;">
+          <span style="font-size:11px; color:#64748b;">ACTIVE ROOM CODE:</span>
+          <div id="activeRoomCodeText" style="font-size:20px; font-weight:800; color:#2563eb; letter-spacing:2px;"></div>
+        </div>
+      </div>
+
+      <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:12px; padding:14px;">
+        <div style="font-weight:700; font-size:14px; color:#14532d; margin-bottom:4px;">2. Join a Friend's Shared Room Code</div>
+        <p style="margin:0 0 10px; font-size:12px; color:#475569; line-height:1.4;">Enter the Room Code your friend shared with you to pull their live group expenses and split bills together:</p>
+        <div style="display:flex; gap:8px;">
+          <input id="joinRoomInput" placeholder="E.G., HK-8492" style="flex:1; padding:10px 12px; border:1px solid #cbd5e1; border-radius:8px; font-weight:700; text-transform:uppercase; font-size:13px;">
+          <button onclick="joinLiveRoom()" style="background:#16a34a; color:#fff; border:none; padding:0 16px; border-radius:8px; font-weight:700; font-size:13px; cursor:pointer;">Join Live →</button>
+        </div>
+      </div>
+    </div>
+  </div>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>

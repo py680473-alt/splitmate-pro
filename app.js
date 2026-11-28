@@ -741,3 +741,85 @@ function openStatementModal() {
 function closeStatementModal() {
   document.getElementById('statementModal').style.display = 'none';
 }
+let activeRoomCode = localStorage.getItem('splitmate_room_code') || '';
+let roomUnsubscribe = null;
+
+function openLiveSyncModal() {
+  const g = activeGroup();
+  const nameEl = document.getElementById('syncGroupName');
+  if (nameEl && g) nameEl.textContent = `"${g.name}"`;
+  updateSyncUI();
+  document.getElementById('liveSyncModal').style.display = 'flex';
+}
+
+function closeLiveSyncModal() {
+  document.getElementById('liveSyncModal').style.display = 'none';
+}
+
+function updateSyncUI() {
+  const pill = document.getElementById('syncStatusPill');
+  const dot = document.getElementById('liveSyncDot');
+  const box = document.getElementById('generatedRoomBox');
+  const codeTxt = document.getElementById('activeRoomCodeText');
+  if (activeRoomCode) {
+    if (pill) { pill.textContent = `Live • ${activeRoomCode}`; pill.style.background = '#dcfce7'; pill.style.color = '#166534'; }
+    if (dot) dot.style.background = '#22c55e';
+    if (box) box.style.display = 'block';
+    if (codeTxt) codeTxt.textContent = activeRoomCode;
+  }
+}
+
+async function startLiveRoom() {
+  const g = activeGroup();
+  const code = 'HK-' + Math.floor(1000 + Math.random() * 9000);
+  activeRoomCode = code;
+  localStorage.setItem('splitmate_room_code', code);
+
+  if (typeof firebase !== 'undefined' && firebase.firestore) {
+    await firebase.firestore().collection('liveRooms').doc(code).set({
+      group: JSON.parse(JSON.stringify(g)),
+      updatedAt: Date.now()
+    });
+    listenToLiveRoom(code);
+  }
+  updateSyncUI();
+}
+
+async function joinLiveRoom() {
+  const raw = (document.getElementById('joinRoomInput').value || '').trim().toUpperCase();
+  if (!raw) return alert('Please enter a valid Room Code (e.g., HK-8492)');
+  if (typeof firebase === 'undefined' || !firebase.firestore) return alert('Cloud sync requires internet connection.');
+
+  const snap = await firebase.firestore().collection('liveRooms').doc(raw).get();
+  if (!snap.exists) return alert('Room Code not found! Check the code and try again.');
+
+  activeRoomCode = raw;
+  localStorage.setItem('splitmate_room_code', raw);
+  const remoteGroup = snap.data().group;
+  if (remoteGroup && typeof state !== 'undefined' && Array.isArray(state.groups)) {
+    const idx = state.groups.findIndex(x => x.id === remoteGroup.id);
+    if (idx >= 0) state.groups[idx] = remoteGroup;
+    else { state.groups.push(remoteGroup); state.activeGroupId = remoteGroup.id; }
+    if (typeof renderAll === 'function') renderAll();
+  }
+  listenToLiveRoom(raw);
+  updateSyncUI();
+  closeLiveSyncModal();
+}
+
+function listenToLiveRoom(code) {
+  if (roomUnsubscribe) roomUnsubscribe();
+  if (typeof firebase === 'undefined' || !firebase.firestore) return;
+  roomUnsubscribe = firebase.firestore().collection('liveRooms').doc(code).onSnapshot((doc) => {
+    if (!doc.exists) return;
+    const remoteGroup = doc.data().group;
+    if (!remoteGroup || typeof state === 'undefined') return;
+    const idx = state.groups.findIndex(x => x.id === remoteGroup.id);
+    if (idx >= 0 && JSON.stringify(state.groups[idx]) !== JSON.stringify(remoteGroup)) {
+      state.groups[idx] = remoteGroup;
+      if (typeof renderAll === 'function') renderAll();
+    }
+  });
+}
+
+if (activeRoomCode) setTimeout(() => { updateSyncUI(); listenToLiveRoom(activeRoomCode); }, 1200);
